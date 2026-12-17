@@ -31,7 +31,8 @@ object SeedlessCore {
     @JvmStatic external fun loadFirmware(configBits: Long, runLimitUs: Long): Boolean
     @JvmStatic external fun loadRom(path: String, stateSlot: Int, configBits: Long,
                                     benchmarkFrames: Int, inCacheDir: Boolean,
-                                    runLimitUs: Long): Boolean
+                                    runLimitUs: Long, raGeneration: Long): Boolean
+    @JvmStatic external fun takeArchiveMemoryLimit(): Boolean
     @JvmStatic external fun insertGba(path: String, stateSlot: Int, inCacheDir: Boolean,
                                       runLimitUs: Long): Boolean
     @JvmStatic external fun reset()

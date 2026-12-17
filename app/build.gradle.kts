@@ -13,7 +13,7 @@ val coreDir = (project.findProperty("coreDir") as String?)
 android {
     namespace = "com.seedlessds.app"
     compileSdk = 36
-    ndkVersion = "25.2.9519653"
+    ndkVersion = "30.0.16248370"
 
     defaultConfig {
         applicationId = "com.seedlessds.app"
@@ -21,8 +21,8 @@ android {
         applicationIdSuffix = ".mainui"
         minSdk = 21
         targetSdk = 36
-        versionCode = System.getenv("MAINUI_VERSION_CODE")?.toIntOrNull() ?: 114
-        versionName = System.getenv("MAINUI_VERSION_NAME") ?: "1.0.3"
+        versionCode = System.getenv("MAINUI_VERSION_CODE")?.toIntOrNull() ?: 115
+        versionName = System.getenv("MAINUI_VERSION_NAME") ?: "1.0.4"
 
         ndk {
             abiFilters += "arm64-v8a"
@@ -103,6 +103,7 @@ android {
     }
 
     buildFeatures {
+        viewBinding = true
         compose = true
         buildConfig = true
     }
@@ -136,6 +137,8 @@ dependencies {
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-graphics")
     implementation("androidx.compose.ui:ui-tooling-preview")
+    implementation("com.google.code.gson:gson:2.14.0")
+    implementation("androidx.compose.material:material")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
     implementation("androidx.activity:activity-compose:1.9.3")

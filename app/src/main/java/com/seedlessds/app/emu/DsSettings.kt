@@ -44,7 +44,7 @@ data class DsSettings(
     val controllerAlpha: Float = 0.45f,
     val hapticFeedback: Boolean = false,
     val showStartSelect: Boolean = true,
-    val hideControlsWithGamepad: Boolean = true,
+    val hideControlsWithGamepad: Boolean = false,
     val swapScreens: Boolean = false,
     val singleScreen: Boolean = false,
     val singleBottom: Boolean = false,
@@ -58,6 +58,7 @@ data class DsSettings(
     val touchThrough: Boolean = false,
     val lowLatency: Boolean = false,
     val noDiagonals: Boolean = false,
+    val slideFaceButtons: Boolean = false,
     val appLogFile: Boolean = false,
     val menuButtonPos: Int = 0,
     val dpadModifier: Float = 1.6f,
@@ -80,14 +81,28 @@ data class DsSettings(
 
     val extDisplayDelay: Int = 1,
     val integerScale: Boolean = false,
-    val dualScreenPreset: Int = DualScreenPresets.AUTOMATIC,
+    val singleRatio: Int = -1,
+    val singleInteger: Boolean = false,
+    val singleFillW: Boolean = false,
+    val singleBottomFillW: Boolean = false,
+    val singleFillH: Boolean = false,
+    val singleBottomFillH: Boolean = false,
+    val singleAlign: Int = DualScreenPresets.ALIGN_CENTER,
+    val singleHorizontal: Int = -1,
+    val singleBottomAlign: Int = DualScreenPresets.ALIGN_CENTER,
+    val singleBottomHorizontal: Int = -1,
+    val singlePanelPreset: Int = -1,
+    val fold: FoldOptions = FoldOptions(),
+    val dualScreenPreset: Int = DualScreenPresets.OFF,
     val dsKeepRatio: Boolean = false,
     val dsIntFillW: Boolean = false,
     val dsIntFillH: Boolean = false,
     val dsExtFillW: Boolean = false,
     val dsExtFillH: Boolean = false,
     val dsIntAlign: Int = 2,
+    val dsIntHorizontal: Int = 1,
     val dsExtAlign: Int = 1,
+    val dsExtHorizontal: Int = 1,
 
     val dsSameSize: Boolean = true,
     val saveLocation: Int = 0,
@@ -185,6 +200,8 @@ object SettingsRepo {
         configPrefs(ctx).edit().putInt("_ScreenGapDp", screenGapDp).apply()
     }
 
+    fun mirrorsOutput(ctx: Context) = configPrefs(ctx).getInt("_ExtDisplayType", DsSettings().extDisplayType) == 0
+
     private fun configPrefs(ctx: Context) =
         ctx.getSharedPreferences(PREFS + Profiles.suffix(ctx), Context.MODE_PRIVATE)
 
@@ -229,6 +246,7 @@ object SettingsRepo {
 
     internal fun readFrom(p: android.content.SharedPreferences, base: DsSettings = factory()): DsSettings {
         val d = base
+        val independent = p.getBoolean("_IndependentLcdFit", false)
         return DsSettings(
             frameskipType = p.getInt("_FrameskipType", d.frameskipType),
             frameskipValue = p.getInt("_FrameskipValue", d.frameskipValue),
@@ -283,6 +301,7 @@ object SettingsRepo {
             touchThrough = p.getBoolean("_TouchThrough", d.touchThrough),
             lowLatency = p.getBoolean("_LowLatency", d.lowLatency),
             noDiagonals = p.getBoolean("_NoDiagonals", d.noDiagonals),
+            slideFaceButtons = p.getBoolean("_SlideFaceButtons", d.slideFaceButtons),
             appLogFile = p.getBoolean("_AppLogFile", d.appLogFile),
             menuButtonPos = p.getInt("_MenuButtonPos", d.menuButtonPos),
             dpadModifier = p.getFloat("_DpadModifier", d.dpadModifier),
@@ -302,14 +321,36 @@ object SettingsRepo {
             extDisplayType = p.getInt("_ExtDisplayType", d.extDisplayType),
             extDisplayScreen = p.getInt("_ExtDisplayScreen", d.extDisplayScreen),
             integerScale = p.getBoolean("_IntegerScale", d.integerScale),
-            dualScreenPreset = p.getInt("_DualScreenPreset", d.dualScreenPreset),
+            singleRatio = p.getInt("_ScreenPresetRatio", d.singleRatio),
+            singleInteger = p.getBoolean("_ScreenPresetInteger", d.singleInteger),
+            singleFillW = p.getBoolean("_ScreenPresetFillW", d.singleFillW),
+            singleBottomFillW = p.getBoolean("_ScreenPresetBottomFillW", if (independent) d.singleBottomFillW else p.getBoolean("_ScreenPresetFillW", d.singleBottomFillW)),
+            singleFillH = p.getBoolean("_ScreenPresetFillH", d.singleFillH),
+            singleBottomFillH = p.getBoolean("_ScreenPresetBottomFillH", if (independent) d.singleBottomFillH else p.getBoolean("_ScreenPresetFillH", d.singleBottomFillH)),
+            singleAlign = p.getInt("_ScreenPresetAlign", d.singleAlign).takeIf { it in 0..2 } ?: DualScreenPresets.ALIGN_CENTER,
+            singleHorizontal = p.getInt("_ScreenPresetHorizontal", d.singleHorizontal).coerceIn(-1, 2),
+            singleBottomAlign = p.getInt("_ScreenPresetBottomAlign", if (independent) d.singleBottomAlign else p.getInt("_ScreenPresetAlign", d.singleBottomAlign)).takeIf { it in 0..2 } ?: DualScreenPresets.ALIGN_CENTER,
+            singleBottomHorizontal = p.getInt("_ScreenPresetBottomHorizontal", d.singleBottomHorizontal).coerceIn(-1, 2),
+            singlePanelPreset = p.getInt("_SinglePanelPreset", d.singlePanelPreset),
+            fold = FoldOptions(
+                order = p.getInt("_FoldOrder", d.fold.order).takeIf { it in 0..2 } ?: 0,
+                single = p.getInt("_FoldSingle", d.fold.single).takeIf { it in -1..6 && it != 3 } ?: -1,
+                integer = p.getBoolean("_FoldInteger", d.fold.integer),
+                firstY = p.getInt("_FoldFirstY", d.fold.firstY),
+                secondY = p.getInt("_FoldSecondY", d.fold.secondY),
+                firstX = p.getInt("_FoldFirstX", d.fold.firstX),
+                secondX = p.getInt("_FoldSecondX", d.fold.secondX),
+            ),
+            dualScreenPreset = p.getInt("_DualScreenPreset", d.dualScreenPreset).takeIf { it in 1..2 } ?: DualScreenPresets.OFF,
             dsKeepRatio = p.getBoolean("_DsKeepRatio", d.dsKeepRatio),
             dsIntFillW = p.getBoolean("_DsIntFillW", d.dsIntFillW),
             dsIntFillH = p.getBoolean("_DsIntFillH", d.dsIntFillH),
             dsExtFillW = p.getBoolean("_DsExtFillW", d.dsExtFillW),
             dsExtFillH = p.getBoolean("_DsExtFillH", d.dsExtFillH),
             dsIntAlign = p.getInt("_DsIntAlign", d.dsIntAlign),
+            dsIntHorizontal = p.getInt("_DsIntHorizontal", d.dsIntHorizontal).coerceIn(-1, 2),
             dsExtAlign = p.getInt("_DsExtAlign", d.dsExtAlign),
+            dsExtHorizontal = p.getInt("_DsExtHorizontal", d.dsExtHorizontal).coerceIn(-1, 2),
             dsSameSize = p.getBoolean("_DsSameSize", d.dsSameSize),
             saveLocation = p.getInt("_SaveLocation", d.saveLocation),
             saveFolder = p.getString("_SaveFolder", d.saveFolder) ?: d.saveFolder,
@@ -381,6 +422,7 @@ object SettingsRepo {
             putBoolean("_TouchThrough", s.touchThrough)
             putBoolean("_LowLatency", s.lowLatency)
             putBoolean("_NoDiagonals", s.noDiagonals)
+            putBoolean("_SlideFaceButtons", s.slideFaceButtons)
             putBoolean("_AppLogFile", s.appLogFile)
             putInt("_MenuButtonPos", s.menuButtonPos)
             putFloat("_DpadModifier", s.dpadModifier)
@@ -400,6 +442,24 @@ object SettingsRepo {
             putInt("_ExtDisplayType", s.extDisplayType)
             putInt("_ExtDisplayScreen", s.extDisplayScreen)
             putBoolean("_IntegerScale", s.integerScale)
+            putInt("_ScreenPresetRatio", s.singleRatio)
+            putBoolean("_ScreenPresetInteger", s.singleInteger)
+            putBoolean("_ScreenPresetFillW", s.singleFillW)
+            putBoolean("_ScreenPresetBottomFillW", s.singleBottomFillW)
+            putBoolean("_ScreenPresetFillH", s.singleFillH)
+            putBoolean("_ScreenPresetBottomFillH", s.singleBottomFillH)
+            putInt("_ScreenPresetAlign", s.singleAlign)
+            putInt("_ScreenPresetHorizontal", s.singleHorizontal)
+            putInt("_ScreenPresetBottomAlign", s.singleBottomAlign)
+            putInt("_ScreenPresetBottomHorizontal", s.singleBottomHorizontal)
+            putInt("_SinglePanelPreset", s.singlePanelPreset)
+            putInt("_FoldOrder", s.fold.order)
+            putInt("_FoldSingle", s.fold.single)
+            putBoolean("_FoldInteger", s.fold.integer)
+            putInt("_FoldFirstY", s.fold.firstY)
+            putInt("_FoldSecondY", s.fold.secondY)
+            putInt("_FoldFirstX", s.fold.firstX)
+            putInt("_FoldSecondX", s.fold.secondX)
             putInt("_DualScreenPreset", s.dualScreenPreset)
             putBoolean("_DsKeepRatio", s.dsKeepRatio)
             putBoolean("_DsIntFillW", s.dsIntFillW)
@@ -407,7 +467,9 @@ object SettingsRepo {
             putBoolean("_DsExtFillW", s.dsExtFillW)
             putBoolean("_DsExtFillH", s.dsExtFillH)
             putInt("_DsIntAlign", s.dsIntAlign)
+            putInt("_DsIntHorizontal", s.dsIntHorizontal)
             putInt("_DsExtAlign", s.dsExtAlign)
+            putInt("_DsExtHorizontal", s.dsExtHorizontal)
             putBoolean("_DsSameSize", s.dsSameSize)
             putInt("_SaveLocation", s.saveLocation)
             putString("_SaveFolder", s.saveFolder)
@@ -483,6 +545,7 @@ object SettingsRepo {
         db("_TouchThrough", s.touchThrough, b.touchThrough)
         db("_LowLatency", s.lowLatency, b.lowLatency)
         db("_NoDiagonals", s.noDiagonals, b.noDiagonals)
+        db("_SlideFaceButtons", s.slideFaceButtons, b.slideFaceButtons)
         db("_AppLogFile", s.appLogFile, b.appLogFile)
         di("_MenuButtonPos", s.menuButtonPos, b.menuButtonPos)
         df("_DpadModifier", s.dpadModifier, b.dpadModifier)
@@ -502,6 +565,25 @@ object SettingsRepo {
         di("_ExtDisplayType", s.extDisplayType, b.extDisplayType)
         di("_ExtDisplayScreen", s.extDisplayScreen, b.extDisplayScreen)
         db("_IntegerScale", s.integerScale, b.integerScale)
+        di("_ScreenPresetRatio", s.singleRatio, b.singleRatio)
+        db("_ScreenPresetInteger", s.singleInteger, b.singleInteger)
+        e.putBoolean("_IndependentLcdFit", true)
+        db("_ScreenPresetFillW", s.singleFillW, b.singleFillW)
+        db("_ScreenPresetBottomFillW", s.singleBottomFillW, b.singleBottomFillW)
+        db("_ScreenPresetFillH", s.singleFillH, b.singleFillH)
+        db("_ScreenPresetBottomFillH", s.singleBottomFillH, b.singleBottomFillH)
+        di("_ScreenPresetAlign", s.singleAlign, b.singleAlign)
+        di("_ScreenPresetHorizontal", s.singleHorizontal, b.singleHorizontal)
+        di("_ScreenPresetBottomAlign", s.singleBottomAlign, b.singleBottomAlign)
+        di("_ScreenPresetBottomHorizontal", s.singleBottomHorizontal, b.singleBottomHorizontal)
+        di("_SinglePanelPreset", s.singlePanelPreset, b.singlePanelPreset)
+        di("_FoldOrder", s.fold.order, b.fold.order)
+        di("_FoldSingle", s.fold.single, b.fold.single)
+        db("_FoldInteger", s.fold.integer, b.fold.integer)
+        di("_FoldFirstY", s.fold.firstY, b.fold.firstY)
+        di("_FoldSecondY", s.fold.secondY, b.fold.secondY)
+        di("_FoldFirstX", s.fold.firstX, b.fold.firstX)
+        di("_FoldSecondX", s.fold.secondX, b.fold.secondX)
         di("_DualScreenPreset", s.dualScreenPreset, b.dualScreenPreset)
         db("_DsKeepRatio", s.dsKeepRatio, b.dsKeepRatio)
         db("_DsIntFillW", s.dsIntFillW, b.dsIntFillW)
@@ -509,7 +591,9 @@ object SettingsRepo {
         db("_DsExtFillW", s.dsExtFillW, b.dsExtFillW)
         db("_DsExtFillH", s.dsExtFillH, b.dsExtFillH)
         di("_DsIntAlign", s.dsIntAlign, b.dsIntAlign)
+        di("_DsIntHorizontal", s.dsIntHorizontal, b.dsIntHorizontal)
         di("_DsExtAlign", s.dsExtAlign, b.dsExtAlign)
+        di("_DsExtHorizontal", s.dsExtHorizontal, b.dsExtHorizontal)
         db("_DsSameSize", s.dsSameSize, b.dsSameSize)
         di("_SaveLocation", s.saveLocation, b.saveLocation)
         ds("_SaveFolder", s.saveFolder, b.saveFolder)
